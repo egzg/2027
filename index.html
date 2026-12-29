@@ -172,7 +172,7 @@ function step(dt){
 
 /* handwriting: a thin cut-out standing in the same room as the figure, so it turns, zooms and pixelates with him.
    t = [from, to] seconds of the motion, y/z = where it stands, size = letter height in the room */
-const SAY={hello:{t:[1.7,4.3],text:['Thank you for','2026'],y:3.8,z:0,size:.37},bow:{t:[4.6,7.1],text:['Happy New Year','2027'],y:2.35,z:-.1,size:.34}};
+const SAY={hello:{t:[1.7,4.3],text:['Thank you for','2026'],y:3.76,z:0,size:.35},bow:{t:[4.6,7.1],text:['Happy New Year','2027'],y:2.35,z:-.1,size:.34}};
 await document.fonts.load('100px Script','Hapy 2027').catch(()=>{});
 for(const o of Object.values(SAY)){
   const c=document.createElement('canvas'),g=c.getContext('2d'),px=150;c.width=1024;c.height=384;
@@ -241,12 +241,12 @@ blob=new THREE.Mesh(new THREE.PlaneGeometry(1.7,1.25),new THREE.MeshBasicMateria
 blob.rotation.x=-Math.PI/2;blob.position.y=-.01;scene.add(blob)}
 
 const H=3.9,cam=new THREE.PerspectiveCamera(26,1,.1,60),ctl=new OrbitControls(cam,canvas);
-ctl.enablePan=false;ctl.enableDamping=true;ctl.minPolarAngle=.5;ctl.maxPolarAngle=1.6;ctl.target.set(0,H/2-.16,0);
+ctl.enablePan=false;ctl.enableDamping=true;ctl.minPolarAngle=.5;ctl.maxPolarAngle=1.6;ctl.target.set(0,H/2,0);
 let d0=0;
 function fit(){
   const w=canvas.clientWidth,h=canvas.clientHeight,k=Math.min(1,LINES/h);
   renderer.setPixelRatio(1);renderer.setSize(Math.round(w*k),Math.round(h*k),false);cam.aspect=w/h;cam.updateProjectionMatrix();
-  const t=Math.tan(cam.fov*Math.PI/360),d=Math.max(H*.63/t,1.16/(t*cam.aspect))+.3;
+  const t=Math.tan(cam.fov*Math.PI/360),d=Math.max(H*.655/t,1.16/(t*cam.aspect))+.3;
   const dir=d0?cam.position.clone().sub(ctl.target).normalize():new THREE.Vector3(0,.1,1).normalize();
   if(d!==d0){cam.position.copy(ctl.target).addScaledVector(dir,d);d0=d}
   ctl.minDistance=d*.3;ctl.maxDistance=d*1.4;
