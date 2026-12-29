@@ -12,7 +12,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh;touch-action:none;cu
 canvas:active{cursor:grabbing}
 #b{position:fixed;left:0;right:0;bottom:max(20px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:22px;pointer-events:none}
 button{pointer-events:auto;width:64px;height:64px;padding:6px;border:0;background:none;color:#111;cursor:pointer;touch-action:manipulation;transition:opacity .2s}
-svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
 svg circle{fill:currentColor;stroke:none}
 #b:has([aria-pressed=true]) button[aria-pressed=false]{opacity:.22}
 button:focus-visible{outline:3px solid #6b8cff;outline-offset:2px}
@@ -22,7 +22,8 @@ button:focus-visible{outline:3px solid #6b8cff;outline-offset:2px}
 </head><body>
 <div id="msg">불러오는 중…</div>
 <canvas id="c" aria-label="정장을 입고 인사하고 절하고 춤추는 저폴리곤 인물"></canvas>
-<div id="b"><button data-m="hello" aria-label="인사" aria-pressed="false"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="37" cy="17" r="5"/><path d="M17 44V25L28 15L26 27"/></svg></button><button data-m="bow" aria-label="절" aria-pressed="false"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="40" cy="32" r="5"/><path d="M7 42H22L11 32Q19 24 30 29L34 42"/></svg></button><button data-m="dance" aria-label="춤" aria-pressed="false"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="7" r="5"/><path d="M36 5L33 15L24 18L13 22L9 13M24 18L22 29L31 34L28 44M22 29L14 35L8 43"/></svg></button></div>
+<!-- pictograms: head r 6, line 6, only upright/level/45° lines with round bends, all inside 4–44, feet on y=44 -->
+<div id="b"><button data-m="hello" aria-label="인사" aria-pressed="false"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="34.8" cy="17" r="6"/><path d="M10.3 41V26Q10.3 23 12.3 21L19.3 14Q23.3 10 23.3 16V27"/></svg></button><button data-m="bow" aria-label="절" aria-pressed="false"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="37.5" cy="27.5" r="6"/><path d="M23.5 41H11.5Q5.5 41 9.5 36.5L16 29.5Q19.5 26 23 29.5L34.5 41"/></svg></button><button data-m="dance" aria-label="춤" aria-pressed="false"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="10" r="6"/><path d="M7 12L13.5 18.5Q17 22 21 22H27Q31 22 34.5 18.5L41 12M24 22V28Q24 30 22 32L13 41M24 30H32Q35 30 35 33V41"/></svg></button></div>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'orbit';
