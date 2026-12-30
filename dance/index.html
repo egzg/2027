@@ -12,18 +12,17 @@
 html,body{margin:0;height:100%;background:#fff;overflow:hidden}
 #c{display:block;width:100vw;height:calc(100vh - var(--bar));height:calc(100dvh - var(--bar));touch-action:none;cursor:grab;image-rendering:pixelated}
 #c:active{cursor:grabbing}
-/* the television: YouTube's own player inside a cheap plastic box. YouTube wants at least 200 x 200 px and nothing drawn over the picture */
-#tv{--sh:clamp(200px,28vh,300px);position:fixed;top:30px;left:50%;box-sizing:border-box;width:calc(var(--sh)*4/3 + 28px);height:calc(var(--sh) + 42px);transform:translateX(-50%);padding:12px 14px 30px;background:#3a3a3d;border:solid;border-width:3px;border-color:#77777c #1d1d1f #1d1d1f #77777c;visibility:hidden}
+/* YouTube's own player, bare. 200 x 200 px, in plain sight and uncovered is the least YouTube allows */
+#tv{position:fixed;top:12px;left:50%;width:200px;height:200px;transform:translateX(-50%);visibility:hidden}
 .tv #tv{visibility:visible}
 #tv iframe{display:block;width:100%;height:100%;border:0;background:#000}
-#tv::before{content:"";position:absolute;left:50%;top:-29px;width:70px;height:26px;margin-left:-35px;background:linear-gradient(to top right,transparent 47%,#555 47% 53%,transparent 53%) left/50% 100% no-repeat,linear-gradient(to bottom right,transparent 47%,#555 47% 53%,transparent 53%) right/50% 100% no-repeat}
-#tv::after{content:"";position:absolute;right:16px;bottom:9px;width:52px;height:12px;background:linear-gradient(#e33,#e33) left/6px 6px no-repeat,linear-gradient(#aaa,#aaa) 22px 0/12px 12px no-repeat,linear-gradient(#aaa,#aaa) right/12px 12px no-repeat}
-.tv{--th:calc(clamp(200px,28vh,300px) + 76px)}
+.tv{--th:218px}
 .tv #c{margin-top:var(--th);height:calc(100vh - var(--bar) - var(--th));height:calc(100dvh - var(--bar) - var(--th))}
 @media (min-aspect-ratio:1/1){
- #tv{--sh:clamp(200px,44vh,360px);top:calc((100vh - var(--bar))/2);left:max(12px,calc(50vw - var(--sh)*1.6));transform:translateY(-50%)}
- .tv #c{--tl:calc(max(12px,50vw - clamp(200px,44vh,360px)*1.6) + clamp(200px,44vh,360px)*4/3 + 28px);margin:0 0 0 var(--tl);width:calc(100vw - var(--tl));height:calc(100vh - var(--bar));height:calc(100dvh - var(--bar))}
+ #tv{top:calc((100vh - var(--bar))/2);left:max(12px,calc(50vw - 520px));transform:translateY(-50%)}
+ .tv #c{margin:0 0 0 224px;width:calc(100vw - 224px);height:calc(100vh - var(--bar));height:calc(100dvh - var(--bar))}
 }
+@media (min-aspect-ratio:1/1) and (min-width:1100px){.tv #c{margin:0;width:100vw}}
 #b{position:fixed;left:0;right:0;bottom:var(--low);display:flex;justify-content:center;gap:var(--gap);pointer-events:none}
 button{pointer-events:auto;width:var(--size);height:var(--size);flex:none;padding:0;border:0;background:none;color:#111;cursor:pointer;touch-action:manipulation;transition:opacity .2s}
 button canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
@@ -232,19 +231,21 @@ function play(m){cur=m;T=0;part='';was=0;change(m+0);for(const b of document.que
 function stop(){cur=null;telly(false);change('idle');for(const b of document.querySelectorAll('button'))b.setAttribute('aria-pressed',false)}
 /* the television. The dance reads its time off the video, so an advert, a slow connection or the pause button cannot pull them apart */
 const SONG={id:'BBHLgsmQmB4',first:65.57,beat:.4878,from:64}; // BESTie's official channel. first: second of the first count
-let yt=null,ytOk=false,tv=false;
+let yt=null,ytOk=false,ytDead=false,tv=false,giveUp=0; // pressed before YouTube has loaded: he stands and waits, 6 seconds at most
 function telly(on){if(on===tv)return;tv=on;document.documentElement.classList.toggle('tv',on);fit();
-  if(on){yt.seekTo(SONG.from,true);yt.playVideo()}else yt.pauseVideo()}
-function noTelly(){ytOk=false;if(tv){telly(false);T=0;sound('disco')}}
+  if(on)giveUp=performance.now()+6000;if(ytOk)on?roll():yt.pauseVideo()}
+function roll(){yt.seekTo(SONG.from,true);yt.playVideo()}
+function noTelly(){ytOk=false;ytDead=true;if(tv){telly(false);T=0;sound('disco')}}
 function follow(dt){
   if(!tv){const t=T+dt;return cur==='best'&&now?.k==='disco'&&t>=16&&t<32?t+16:t} // without the video: the short version, to our own tune
+  if(!ytOk){if(performance.now()>giveUp){noTelly();ytDead=false}return T}
   const at=(yt.getCurrentTime()-SONG.first)/SONG.beat*.5;
   if(yt.getPlayerState()!==1||at<-4||at>length('best')+2)return T;
   const t=T+dt*.5/SONG.beat,off=at-t;return Math.abs(off)>.3?at:t+off*.15}
 window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('yt',{host:'https://www.youtube-nocookie.com',width:'100%',height:'100%',videoId:SONG.id,
   playerVars:{start:SONG.from,playsinline:1,controls:0,rel:0,fs:0,disablekb:1,iv_load_policy:3,origin:location.origin},
-  events:{onReady(){ytOk=true;yt.getIframe().title='BESTie 연애의 조건 공식 뮤직비디오'},onError:noTelly}})};
-{const e=document.createElement('script');e.src='https://www.youtube.com/iframe_api';e.async=true;document.head.append(e)}
+  events:{onReady(){ytOk=true;if(tv)roll();yt.getIframe().title='BESTie 연애의 조건 공식 뮤직비디오'},onError:noTelly}})};
+{const e=document.createElement('script');e.src='https://www.youtube.com/iframe_api';e.async=true;e.onerror=noTelly;document.head.append(e)}
 let clock=0;
 function step(dt){
   clock+=dt;T=follow(dt);snapT+=dt;
@@ -323,10 +324,10 @@ function sound(k){hush();if(!ear||!clips[k])return;
 // phones only allow sound that starts from a touch, so the button press opens the speaker
 function press(m){const A=window.AudioContext||window.webkitAudioContext;if(A){ear??=new A();if(ear.state!=='running')ear.resume()}
   hush();telly(false);play(m);if(m==='dance')sound('jingle');
-  if(m==='best'){if(ytOk){T=-1.6;telly(true)}else sound('disco')}}
+  if(m==='best'){if(!ytDead){T=-1.6;telly(true)}else sound('disco')}}
 let was=0;
 function listen(){const s=cur&&SAY[cur];if(s&&!hold&&was<s.t[0]&&T>=s.t[0])sound('cheer');was=cur?T:0}
-document.addEventListener('visibilitychange',()=>{if(ear)document.hidden?ear.suspend():ear.resume();if(tv)document.hidden?yt.pauseVideo():yt.playVideo()});
+document.addEventListener('visibilitychange',()=>{if(ear)document.hidden?ear.suspend():ear.resume();if(tv&&ytOk)document.hidden?yt.pauseVideo():yt.playVideo()});
 
 /* round blob shadow */
 let blob;
@@ -373,7 +374,7 @@ step(0);snap=null;
 renderer.setAnimationLoop(now=>{acc+=Math.min(.25,(now-last)/1000);last=now;
   if(hold)acc=0;while(acc>=FRAME){tick(FRAME);acc-=FRAME}
   ctl.update();renderer.render(scene,cam)});
-window.doll={J,play,tv:()=>tv&&{T,at:(yt.getCurrentTime()-SONG.first)/SONG.beat*.5,state:yt.getPlayerState()},audio:()=>({state:ear?.state,playing:now?.k,clips:Object.keys(clips)}),view(a,k=1,y=H/2,up=.25){ctl.target.y=y;cam.position.set(Math.sin(a)*d0*k,y+up*k,Math.cos(a)*d0*k);ctl.update()},
+window.doll={J,play,tv:()=>tv&&{T,ok:ytOk,...ytOk&&{at:(yt.getCurrentTime()-SONG.first)/SONG.beat*.5,state:yt.getPlayerState()}},audio:()=>({state:ear?.state,playing:now?.k,clips:Object.keys(clips)}),view(a,k=1,y=H/2,up=.25){ctl.target.y=y;cam.position.set(Math.sin(a)*d0*k,y+up*k,Math.cos(a)*d0*k);ctl.update()},
   at(m,t){hold=true;hush();telly(false);play(m);for(let i=0;i<t*20;i++)tick(FRAME);snap=null;tick(0);renderer.render(scene,cam);return canvas.toDataURL()},go(){hold=false},
   // for the editor
   layout(l){if(l){LAY=l;fit();if(hold)tick(0)}return LAY},
