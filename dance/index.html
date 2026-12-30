@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>폴리곤</title>
+<title>2027 연하장 춤 (2)</title>
+<meta property="og:type" content="website"><meta property="og:title" content="2027 연하장 춤 (2)">
 <meta name="claude:search" content="A crude, early-2000s-console-style 3D person in a dark suit, made by wrapping photos around a very low-poly body, on plain white. It just stands and stares until one of three unlabelled pictograms is pressed, then bows politely, does a deep Korean New Year bow, or dances. Drag to turn, pinch or scroll to zoom.">
 <style>
 /* Pinyon Script (SIL Open Font License), cut down to the letters used */
@@ -16,13 +17,17 @@ button{pointer-events:auto;width:var(--size);height:var(--size);flex:none;paddin
 button canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 #b:has([aria-pressed=true]) button[aria-pressed=false]{opacity:.22}
 button:focus-visible{outline:3px solid #6b8cff;outline-offset:2px}
+#b:not(.open) .hid{display:none}
+.bit{position:fixed;width:5px;height:5px;margin:-2.5px;pointer-events:none}
+#say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #msg{position:fixed;inset:0;display:grid;place-items:center;font:16px system-ui,sans-serif;color:#555;pointer-events:none}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","orbit":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js"}}</script>
 </head><body>
 <div id="msg">불러오는 중…</div>
 <canvas id="c" aria-label="정장을 입고 인사하고 절하고 춤추는 저폴리곤 인물"></canvas>
-<div id="b"><button data-m="hello" aria-label="인사" aria-pressed="false"><canvas width="108" height="108" aria-hidden="true"></canvas></button><button data-m="bow" aria-label="절" aria-pressed="false"><canvas width="108" height="108" aria-hidden="true"></canvas></button><button data-m="dance" aria-label="춤" aria-pressed="false"><canvas width="108" height="108" aria-hidden="true"></canvas></button><button data-m="best" aria-label="연애의 조건 춤" aria-pressed="false"><canvas width="108" height="108" aria-hidden="true"></canvas></button><button data-m="santa" aria-label="산타 카리나 춤" aria-pressed="false"><canvas width="108" height="108" aria-hidden="true"></canvas></button></div>
+<div id="b"><button data-m="hello" aria-label="인사" aria-pressed="false"><canvas width="108" height="108" aria-hidden="true"></canvas></button><button data-m="bow" aria-label="절" aria-pressed="false"><canvas width="108" height="108" aria-hidden="true"></canvas></button><button data-m="dance" aria-label="춤" aria-pressed="false"><canvas width="108" height="108" aria-hidden="true"></canvas></button><button class="hid" data-m="best" aria-label="연애의 조건 춤" aria-pressed="false"><canvas width="108" height="108" aria-hidden="true"></canvas></button><button class="hid" data-m="santa" aria-label="산타 카리나 춤" aria-pressed="false"><canvas width="108" height="108" aria-hidden="true"></canvas></button></div>
+<div id="say" role="status"></div>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'orbit';
@@ -269,8 +274,39 @@ function sound(k){hush();if(!ear||!clips[k])return;
   const src=ear.createBufferSource(),vol=ear.createGain();src.buffer=clips[k];vol.gain.value=LOUD[k];src.connect(vol).connect(ear.destination);const at=ear.currentTime+.03;src.start(at);const me=now={src,vol,k,at};src.onended=()=>{me.end=true}}
 // phones only allow sound that starts from a touch, so the button press opens the speaker
 function press(m){const A=window.AudioContext||window.webkitAudioContext;if(A){ear??=new A();if(ear.state!=='running')ear.resume()}
-  hush();play(m);if(m==='dance')sound('jingle');
+  seen.add(m);hush();play(m);if(m==='dance')sound('jingle');
   if(SONGS[m]){T=-LEAD/SONGS[m].beat*.5;sound(m)}}
+/* the two song dances are hidden until the first three have been watched. Noises only here, no tune */
+const row=document.getElementById('b'),seen=new Set();let open=false,rest0=0;
+// whoever has opened them once finds them open on the next visit (kept in that browser only)
+const KEY='newyear2027-hidden-open';try{open=localStorage.getItem(KEY)==='1'}catch{}
+if(open)row.classList.add('open');
+function noise(at,len,type,from,to,loud){const n=ear.sampleRate*len|0,buf=ear.createBuffer(1,n,ear.sampleRate),d=buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+  const src=ear.createBufferSource(),f=ear.createBiquadFilter(),g=ear.createGain();src.buffer=buf;f.type=type;f.frequency.setValueAtTime(from,at);f.frequency.exponentialRampToValueAtTime(to,at+len);
+  g.gain.setValueAtTime(loud,at);g.gain.exponentialRampToValueAtTime(.001,at+len);src.connect(f).connect(g).connect(ear.destination);src.start(at)}
+function blip(at,len,from,to,loud,type='sine'){const o=ear.createOscillator(),g=ear.createGain();o.type=type;o.frequency.setValueAtTime(from,at);o.frequency.exponentialRampToValueAtTime(to,at+len);
+  g.gain.setValueAtTime(loud,at);g.gain.exponentialRampToValueAtTime(.001,at+len);o.connect(g).connect(ear.destination);o.start(at);o.stop(at+len)}
+const SHAKE=.6,POP=[.72,.96],LIT=1.4; // seconds: the row rattles, two black shapes pop out, then they light up
+function noises(){if(ear?.state!=='running')return;const t=ear.currentTime+.03;
+  for(let i=0;i<8;i++)noise(t+i*SHAKE/8,.06,'bandpass',500+i%2*350,300,.25+i*.07); // rattling
+  noise(t+SHAKE,.05,'highpass',2500,1800,.4);blip(t+SHAKE,.09,190,60,.45,'triangle');   // the lock gives
+  for(const p of POP){blip(t+p,.11,260,1100,.6);noise(t+p,.03,'highpass',3000,2000,.2)} // pop, pop
+  noise(t+LIT,.45,'bandpass',1500,7500,1.5)}                                            // swish
+function reveal(){open=true;try{localStorage.setItem(KEY,'1')}catch{}hush();noises();
+  const old=[...row.querySelectorAll('button:not(.hid)')],fresh=[...row.querySelectorAll('.hid')],x=old.map(e=>e.getBoundingClientRect().x),ms=v=>v*1000;
+  document.getElementById('say').textContent='숨겨진 춤 두 개가 나타났습니다';
+  if(!still)row.animate([0,-4,4,-5,5,-6,6,-4,0].map(v=>({translate:v+'px'})),ms(SHAKE));
+  setTimeout(()=>{row.classList.add('open');
+    old.forEach((e,i)=>{if(!still)e.animate([{translate:x[i]-e.getBoundingClientRect().x+'px'},{translate:'0px'}],{duration:240,easing:'cubic-bezier(.2,.9,.3,1)'})});
+    fresh.forEach((e,i)=>{const wait=ms(POP[i]-SHAKE);
+      e.animate([{opacity:0},{opacity:1}],{duration:1,delay:wait,fill:'backwards'});
+      if(!still)e.animate([{scale:0},{scale:1.35,offset:.45},{scale:.9,offset:.75},{scale:1}],{duration:300,delay:wait,fill:'backwards'});
+      const pic=e.firstElementChild,black='grayscale(1) brightness(.55) contrast(20)';pic.animate([{filter:black},{filter:black}],ms(LIT-SHAKE));
+      setTimeout(()=>{if(!still)bits(e)},ms(LIT-SHAKE))})},ms(SHAKE))}
+function bits(e){const q=e.getBoundingClientRect(),C=['#e8323c','#f0a020','#3c78f0','#28a050','#a03cdc'];
+  for(let i=0;i<18;i++){const b=document.createElement('i'),a=i/18*Math.PI*2,d=q.width*(.55+.35*(i%3)/2);b.className='bit';b.style.cssText=`left:${q.x+q.width/2}px;top:${q.y+q.height/2}px;background:${C[i%5]}`;document.body.append(b);
+    b.animate([{translate:'0 0',opacity:1},{translate:`${Math.cos(a)*d}px ${Math.sin(a)*d}px`,opacity:1,offset:.6},{translate:`${Math.cos(a)*d*1.1}px ${Math.sin(a)*d*1.1+10}px`,opacity:0}],{duration:650,easing:'ease-out'}).onfinish=()=>b.remove()}}
+function hidden(dt){if(open||hold)return;rest0=!cur&&seen.size>2?rest0+dt:0;if(rest0>.6)reveal()}
 let was=0;
 function listen(){const s=cur&&SAY[cur];if(s&&!hold&&was<s.t[0]&&T>=s.t[0])sound('cheer');was=cur?T:0}
 document.addEventListener('visibilitychange',()=>{if(ear)document.hidden?ear.suspend():ear.resume();});
@@ -317,13 +353,13 @@ for(const [m,[t,a,z,k]] of Object.entries({hello:[3,1.25,.35,1],bow:[5.8,1.05,.3
   g.fillStyle='#fff';g.fillRect(0,0,108,108);g.drawImage(canvas,Math.round((107-l-e)/2),Math.round((107-u-b)/2))}
 blob.visible=true;stop();fit()}
 step(0);snap=null;
-renderer.setAnimationLoop(now=>{acc+=Math.min(.25,(now-last)/1000);last=now;
+renderer.setAnimationLoop(now=>{hidden(Math.min(.25,(now-last)/1000));acc+=Math.min(.25,(now-last)/1000);last=now;
   if(hold)acc=0;const f=MOVES[cur]?FRAME*2/3:FRAME;while(acc>=f){tick(f);acc-=f}
   ctl.update();renderer.render(scene,cam)});
 window.doll={J,play,song:()=>SONGS[cur]&&{T,at:now&&(ear.currentTime-now.at-(ear.outputLatency||ear.baseLatency||0)-LEAD)/SONGS[cur].beat*.5,late:ear?.outputLatency,buf:clips[cur]?.duration},clips,audio:()=>({state:ear?.state,playing:now?.k,clips:Object.keys(clips)}),view(a,k=1,y=H/2,up=.25){ctl.target.y=y;cam.position.set(Math.sin(a)*d0*k,y+up*k,Math.cos(a)*d0*k);ctl.update()},
   at(m,t){hold=true;hush();play(m);for(let i=0;i<t*20;i++)tick(FRAME);snap=null;tick(0);renderer.render(scene,cam);return canvas.toDataURL()},go(){hold=false},
   // for the editor
-  layout(l){if(l){LAY=l;fit();if(hold)tick(0)}return LAY},
+  layout(l){open=true;row.classList.add('open');if(l){LAY=l;fit();if(hold)tick(0)}return LAY},
   idle(){hold=true;stop();snap=null;tick(0)},
   boxes(){const w=canvas.clientWidth,h=canvas.clientHeight,p=(x,y)=>{const v=new THREE.Vector3(x,y,0).project(cam);return [(v.x+1)/2*w,(1-v.y)/2*h]},
     box=(a,b,c,d)=>{const m=(b+d)/2,l=p(a,m)[0],r=p(c,m)[0],t=p(0,d)[1],u=p(0,b)[1];return {x:l,y:t,w:r-l,h:u-t}},out={fig:cur==='bow'?box(-1.15,-.25,1.15,1.6):box(-.8,-.1,.8,3.8),unit:1/(p(1,1)[0]-p(0,1)[0]),h};
