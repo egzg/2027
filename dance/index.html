@@ -12,6 +12,18 @@
 html,body{margin:0;height:100%;background:#fff;overflow:hidden}
 #c{display:block;width:100vw;height:calc(100vh - var(--bar));height:calc(100dvh - var(--bar));touch-action:none;cursor:grab;image-rendering:pixelated}
 #c:active{cursor:grabbing}
+/* the television: YouTube's own player inside a cheap plastic box. YouTube wants at least 200 x 200 px and nothing drawn over the picture */
+#tv{--sh:clamp(200px,28vh,300px);position:fixed;top:30px;left:50%;box-sizing:border-box;width:calc(var(--sh)*4/3 + 28px);height:calc(var(--sh) + 42px);transform:translateX(-50%);padding:12px 14px 30px;background:#3a3a3d;border:solid;border-width:3px;border-color:#77777c #1d1d1f #1d1d1f #77777c;visibility:hidden}
+.tv #tv{visibility:visible}
+#tv iframe{display:block;width:100%;height:100%;border:0;background:#000}
+#tv::before{content:"";position:absolute;left:50%;top:-29px;width:70px;height:26px;margin-left:-35px;background:linear-gradient(to top right,transparent 47%,#555 47% 53%,transparent 53%) left/50% 100% no-repeat,linear-gradient(to bottom right,transparent 47%,#555 47% 53%,transparent 53%) right/50% 100% no-repeat}
+#tv::after{content:"";position:absolute;right:16px;bottom:9px;width:52px;height:12px;background:linear-gradient(#e33,#e33) left/6px 6px no-repeat,linear-gradient(#aaa,#aaa) 22px 0/12px 12px no-repeat,linear-gradient(#aaa,#aaa) right/12px 12px no-repeat}
+.tv{--th:calc(clamp(200px,28vh,300px) + 76px)}
+.tv #c{margin-top:var(--th);height:calc(100vh - var(--bar) - var(--th));height:calc(100dvh - var(--bar) - var(--th))}
+@media (min-aspect-ratio:1/1){
+ #tv{--sh:clamp(200px,44vh,360px);top:calc((100vh - var(--bar))/2);left:max(12px,calc(50vw - var(--sh)*1.6));transform:translateY(-50%)}
+ .tv #c{--tl:calc(max(12px,50vw - clamp(200px,44vh,360px)*1.6) + clamp(200px,44vh,360px)*4/3 + 28px);margin:0 0 0 var(--tl);width:calc(100vw - var(--tl));height:calc(100vh - var(--bar));height:calc(100dvh - var(--bar))}
+}
 #b{position:fixed;left:0;right:0;bottom:var(--low);display:flex;justify-content:center;gap:var(--gap);pointer-events:none}
 button{pointer-events:auto;width:var(--size);height:var(--size);flex:none;padding:0;border:0;background:none;color:#111;cursor:pointer;touch-action:manipulation;transition:opacity .2s}
 button canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
@@ -23,6 +35,7 @@ button:focus-visible{outline:3px solid #6b8cff;outline-offset:2px}
 </head><body>
 <div id="msg">불러오는 중…</div>
 <canvas id="c" aria-label="정장을 입고 인사하고 절하고 춤추는 저폴리곤 인물"></canvas>
+<div id="tv"><div id="yt"></div></div>
 <div id="b"><button data-m="hello" aria-label="인사" aria-pressed="false"><canvas width="108" height="108" aria-hidden="true"></canvas></button><button data-m="bow" aria-label="절" aria-pressed="false"><canvas width="108" height="108" aria-hidden="true"></canvas></button><button data-m="dance" aria-label="춤" aria-pressed="false"><canvas width="108" height="108" aria-hidden="true"></canvas></button><button data-m="best" aria-label="연애의 조건 춤" aria-pressed="false"><canvas width="108" height="108" aria-hidden="true"></canvas></button></div>
 <script type="module">
 import * as THREE from 'three';
@@ -149,7 +162,8 @@ const dance=[
    return pose({hip:[0,-.12*b,0],rot:[0,0,3],chest:[-8*b,0,-6],head:[-8,0,-6],foot:wide(0,0,.36),hand:pair({p:[-.72,1.45,.12],sp:'c',e:[-1,-.2,-.3]})})}],
  [.5,()=>pose()]];
 
-// "Love Options" (BESTie, 2013), the chorus everybody copies. 120 beats a minute, 32 counts and a held ending
+// "Love Options" (BESTie, 2013), the chorus everybody copies. written at 120 beats a minute and
+// stretched to the record (123): 32 beats before the chorus, 32 of the chorus, and a held ending
 const flat=h=>({sp:'c',...h});
 {const reach=flat({p:[-1.5,.52,.16],e:[-.1,-.3,-1]}),cross=flat({p:[-.62,.62,.52],e:[1,-.25,.35]}),chin=flat({p:[.3,.86,.42],e:[1,-.15,.1]}),
   onHip=flat({p:[-.5,-.25,.02],e:[-1,.1,-.6],f:[.5,-.8,.3],n:[1,0,0]});
@@ -176,12 +190,37 @@ const flat=h=>({sp:'c',...h});
  const kick=(R)=>({R:R?{p:[-.18,.62,-.42],a:75,k:[-.1,0,1]}:ft(-.1,.183,0,0),L:R?ft(.1,.183,0,0):{p:[.18,.62,-.42],a:75,k:[.1,0,1]}});
  const sky=pair(flat({p:[-.68,1.2,.22],e:[-1,-.7,-.1]})),sky2=pair(flat({p:[-.62,1.5,.18],e:[-1,-.6,-.1]}));
  const lunge=step(.3,pose({yaw:-24,hip:[-.06,-.34,0],rot:[0,0,4],chest:[0,-8,4],head:[0,-26,0],foot:wide(0,0,.52),hand:{R:flat({p:[-1.4,.72,.2],e:[-.1,-.4,-1]}),L:flat({p:[.62,1.3,.24],e:[1,-.6,-.1]})}}));
+ // the chorus itself, written in beats: hand to the cheek, down, hand to the mouth, down, then the hair swing
+ const hip=(x,y)=>({hip:[x,y,0],rot:[0,0,-x*32],chest:[2,0,x*50],head:[2,0,-x*30],foot:wide(0,0,.34)});
+ const swing=flat({p:[-.55,-.2,.2],e:[-1,.1,-.6]});
+ const cheek=pose({...hip(.17,-.08),hand:{R:swing,L:flat({p:[.46,1.02,.32],e:[1,-.6,.1]})}});
+ const waist=x=>pose({...hip(x,-.24),hand:pair(flat({p:[-.44,.02,.42],e:[-1,-.1,-.5]}))});
+ const mouth=pose({...hip(-.17,-.08),hand:{R:swing,L:flat({p:[.32,.88,.46],e:[1,-.4,.1]})}});
+ const back={...mouth,foot:{R:{p:[-.24,.55,-.4],a:70,k:[-.15,0,1]},L:ft(.12,.183,0,0)},hip:[.08,-.03,0]};
+ const hair=x=>pose({hip:[x*.5,-.26,-.08],rot:[12,x*40,0],chest:[24,x*60,-x*40],head:[24,x*60,-x*60],foot:wide(0,0,.42),hand:pair(flat({p:[-1.02,.62,.2],e:[-.4,-1,-.4]}))});
+ const ta=pose({hip:[0,-.12,0],chest:[-8,0,0],head:[-10,0,0],foot:wide(0,0,.36),hand:pair(flat({p:[-1.0,.98,.2],e:[-.4,-1,-.3]}))});
+ const lick=[[0,cheek],[.25,cheek],[.5,waist(.05)],[1,mouth],[1.25,mouth],[1.5,waist(-.05)],[2,cheek],[2.25,cheek],[2.5,waist(.05)],[3,back],[3.2,back],[3.5,waist(0)]];
+ const at=(b,m)=>m.map(([t,p])=>[b+t,p]);
+ const verse=[...at(0,lick),[4,cheek],[4.25,cheek],[4.5,waist(.05)],[5,mouth],[5.25,mouth],[6,hair(.3)],[6.5,hair(-.3)],[7,ta],[7.4,ta]];
+ // both arms to one side: out at the shoulder, pulled down, out again
+ const side=(o)=>step(.3,pose({hip:[o?-.14:.1,o?-.08:-.24,0],rot:[0,0,o?4:-3],chest:[0,-16,o?-8:4],head:[0,o?-16:-6,o?6:-4],foot:wide(0,0,.3),
+   hand:{R:flat(o?{p:[-1.4,.56,.24],e:[-.1,-.4,-1]}:{p:[-.72,.12,.5],e:[-1,-.2,-.5]}),L:flat(o?{p:[-.34,.56,.5],e:[1,-.3,.3]}:{p:[.02,.1,.5],e:[1,-.2,-.2]})}}));
+ const roll=u=>pose({yaw:-24,hip:[.08,-.36,-.12],rot:[14,0,0],chest:[16,0,u?-6:6],head:[-14,0,0],foot:wide(0,0,.32),
+   hand:{R:flat({p:[-.12,u?.42:.2,u?.5:.62],e:[-1,-.3,-.2]}),L:flat({p:[.12,u?.2:.42,u?.62:.5],e:[1,-.3,-.2]})}});
+ const small=pose({hip:[0,-.05,0],foot:wide(0,0,.13)}),one=pose({hip:[.07,-.04,0],rot:[0,0,-3],chest:[-3,0,5],foot:wide(0,0,.13),hand:{R:flat({p:[-.6,1.4,.15],e:[-1,-.5,-.1]}),L:sideHand('L')}});
+ const chorus=[...verse,
+  ...at(8,lick),[12,hair(-.3)],[12.5,hair(.3)],[13,ta],[13.5,ta],[14,small],[14.5,small],[15,one],[15.4,one],
+  ...[0,1,2,3].flatMap(i=>[[16+i,side(1)],[16.2+i,side(1)],[16.5+i,side(0)]]),[20,side(1)],[20.2,side(1)],[20.5,side(0)],[21,side(1)],[21.6,side(1)],
+  [22,roll(1)],[22.25,roll(0)],[22.5,roll(1)],[22.75,roll(0)],[23,roll(1)],[23.25,roll(0)],[23.5,roll(1)],
+  ...at(24,lick),[28,hair(.3)],[28.5,hair(-.3)],[29,ta],[29.5,ta],
+  [30,pose({hip:[-.06,-.03,0],rot:[0,0,4],chest:[0,0,-4],foot:kick(false),hand:sky2})],[30.5,pose({hip:[0,-.12,0],foot:wide(0,0,.12),hand:sky})],
+  [31,pose({hip:[.06,-.03,0],rot:[0,0,-4],chest:[0,0,4],foot:kick(true),hand:sky2})],[31.5,pose({hip:[0,-.12,0],foot:wide(0,0,.2),hand:sky})]];
  K.best=[...eight,...eight.map(([t,p])=>[t+4,flip(p)]).slice(0,-1),[7.45,flip(low)],...tu.map(([t,p])=>[t+8,p]),
   [11.95,fist(1)],[12.2,fist(0)],[12.5,fist(1)],[12.75,fist(0)],[13,fist(1)],[13.25,fist(0)],[13.45,fist(0)],
   [13.85,lunge],[14.1,lunge],[14.4,pose({hip:[0,-.14,0],foot:wide(0,0,.34),hand:sky})],
   [14.7,pose({hip:[-.06,-.03,0],rot:[0,0,4],chest:[0,0,-4],foot:kick(false),hand:sky2})],[14.95,pose({hip:[0,-.12,0],foot:wide(0,0,.12),hand:sky})],
   [15.2,pose({hip:[.06,-.03,0],rot:[0,0,-4],chest:[0,0,4],foot:kick(true),hand:sky2})],[15.45,pose({hip:[0,-.14,0],foot:wide(0,0,.12),hand:pair(flat({p:[-.36,.8,.4],e:[-1,-.8,0]}))})],
-  [15.7,pose({hip:[0,-.08,0],foot:wide(0,0,.2),hand:both.hand,chest:[0,-14,0]})].map((v,i)=>i?step(.2,v):v),[16,dip],[18,dip],[18.6,pose()]];
+  ...chorus.map(([t,p])=>[16+t/2,p]),[32.1,dip],[33.5,dip],[34.1,pose()]];
 }
 
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -190,14 +229,30 @@ const grab=()=>({h:J.hip.position.clone(),y:body.rotation.y,q:bones.map(b=>b.qua
 function change(id){if(id!==part){part=id;snap=grab();snapT=0}}
 const length=m=>m==='dance'?dance.reduce((a,d)=>a+d[0],0):K[m].at(-1)[0];
 function play(m){cur=m;T=0;part='';was=0;change(m+0);for(const b of document.querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.m===m)}
-function stop(){cur=null;change('idle');for(const b of document.querySelectorAll('button'))b.setAttribute('aria-pressed',false)}
+function stop(){cur=null;telly(false);change('idle');for(const b of document.querySelectorAll('button'))b.setAttribute('aria-pressed',false)}
+/* the television. The dance reads its time off the video, so an advert, a slow connection or the pause button cannot pull them apart */
+const SONG={id:'BBHLgsmQmB4',first:65.57,beat:.4878,from:64}; // BESTie's official channel. first: second of the first count
+let yt=null,ytOk=false,tv=false;
+function telly(on){if(on===tv)return;tv=on;document.documentElement.classList.toggle('tv',on);fit();
+  if(on){yt.seekTo(SONG.from,true);yt.playVideo()}else yt.pauseVideo()}
+function noTelly(){ytOk=false;if(tv){telly(false);T=0;sound('disco')}}
+function follow(dt){
+  if(!tv){const t=T+dt;return cur==='best'&&now?.k==='disco'&&t>=16&&t<32?t+16:t} // without the video: the short version, to our own tune
+  const at=(yt.getCurrentTime()-SONG.first)/SONG.beat*.5;
+  if(yt.getPlayerState()!==1||at<-4||at>length('best')+2)return T;
+  const t=T+dt*.5/SONG.beat,off=at-t;return Math.abs(off)>.3?at:t+off*.15}
+window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('yt',{host:'https://www.youtube-nocookie.com',width:'100%',height:'100%',videoId:SONG.id,
+  playerVars:{start:SONG.from,playsinline:1,controls:0,rel:0,fs:0,disablekb:1,iv_load_policy:3,origin:location.origin},
+  events:{onReady(){ytOk=true;yt.getIframe().title='BESTie 연애의 조건 공식 뮤직비디오'},onError:noTelly}})};
+{const e=document.createElement('script');e.src='https://www.youtube.com/iframe_api';e.async=true;document.head.append(e)}
 let clock=0;
 function step(dt){
-  clock+=dt;T+=dt;snapT+=dt;
+  clock+=dt;T=follow(dt);snapT+=dt;
   if(cur&&T>=length(cur))stop();
   if(!cur)apply(pose({chest:[still?0:.8*Math.sin(clock*1.8),0,0]}));
+  else if(T<0){change('wait');apply(pose({chest:[still?0:.8*Math.sin(clock*1.8),0,0]}))}
   else if(cur==='dance'){let t=T,i=0;while(t>=dance[i][0]){t-=dance[i][0];i++}change('dance'+i);apply(dance[i][1](t))}
-  else{const k=K[cur];let i=0;while(i<k.length-2&&T>=k[i+1][0])i++;
+  else{if(tv)change('song');const k=K[cur];let i=0;while(i<k.length-2&&T>=k[i+1][0])i++;
     const [t0,A]=k[i],[t1,B]=k[i+1],u=(T-t0)/(t1-t0);
     apply(A,B,u*u*(3-2*u))}
   if(snap){const k=Math.min(1,snapT/.28);
@@ -267,10 +322,11 @@ function sound(k){hush();if(!ear||!clips[k])return;
   const src=ear.createBufferSource(),vol=ear.createGain();src.buffer=clips[k];vol.gain.value=LOUD[k];src.connect(vol).connect(ear.destination);src.start();now={src,vol,k}}
 // phones only allow sound that starts from a touch, so the button press opens the speaker
 function press(m){const A=window.AudioContext||window.webkitAudioContext;if(A){ear??=new A();if(ear.state!=='running')ear.resume()}
-  hush();play(m);if(m==='dance')sound('jingle');if(m==='best')sound('disco')}
+  hush();telly(false);play(m);if(m==='dance')sound('jingle');
+  if(m==='best'){if(ytOk){T=-1.6;telly(true)}else sound('disco')}}
 let was=0;
 function listen(){const s=cur&&SAY[cur];if(s&&!hold&&was<s.t[0]&&T>=s.t[0])sound('cheer');was=cur?T:0}
-document.addEventListener('visibilitychange',()=>{if(ear)document.hidden?ear.suspend():ear.resume()});
+document.addEventListener('visibilitychange',()=>{if(ear)document.hidden?ear.suspend():ear.resume();if(tv)document.hidden?yt.pauseVideo():yt.playVideo()});
 
 /* round blob shadow */
 let blob;
@@ -304,7 +360,7 @@ function tick(dt){step(dt);
   blob.position.x=p.x;blob.position.z=.08+low*.3;blob.scale.set(1,1+low*.55,1)}
 /* the buttons are the figure itself, caught in the middle of each motion: [when, seen from, depth to centre on, distance] */
 {const eye=new THREE.PerspectiveCamera(20,1,.1,60),R=12.6;renderer.setPixelRatio(1);renderer.setSize(108,108,false);blob.visible=false;
-for(const [m,[t,a,z,k]] of Object.entries({hello:[3,1.25,.35,1],bow:[5.8,1.05,.35,.78],dance:[14.1,0,0,1],best:[17,0,0,1]})){
+for(const [m,[t,a,z,k]] of Object.entries({hello:[3,1.25,.35,1],bow:[5.8,1.05,.35,.78],dance:[14.1,0,0,1],best:[2.2,0,0,1]})){
   play(m);while(T<t)step(FRAME);snap=null;step(0);
   eye.position.set(Math.sin(a)*R*k,3*k,z+Math.cos(a)*R*k);eye.lookAt(0,2.08*k,z);renderer.render(scene,eye);
   const g=document.querySelector(`[data-m=${m}] canvas`).getContext('2d',{willReadFrequently:true});g.drawImage(canvas,0,0);
@@ -317,8 +373,8 @@ step(0);snap=null;
 renderer.setAnimationLoop(now=>{acc+=Math.min(.25,(now-last)/1000);last=now;
   if(hold)acc=0;while(acc>=FRAME){tick(FRAME);acc-=FRAME}
   ctl.update();renderer.render(scene,cam)});
-window.doll={J,play,audio:()=>({state:ear?.state,playing:now?.k,clips:Object.keys(clips)}),view(a,k=1,y=H/2,up=.25){ctl.target.y=y;cam.position.set(Math.sin(a)*d0*k,y+up*k,Math.cos(a)*d0*k);ctl.update()},
-  at(m,t){hold=true;play(m);for(let i=0;i<t*20;i++)tick(FRAME);snap=null;tick(0);renderer.render(scene,cam);return canvas.toDataURL()},go(){hold=false},
+window.doll={J,play,tv:()=>tv&&{T,at:(yt.getCurrentTime()-SONG.first)/SONG.beat*.5,state:yt.getPlayerState()},audio:()=>({state:ear?.state,playing:now?.k,clips:Object.keys(clips)}),view(a,k=1,y=H/2,up=.25){ctl.target.y=y;cam.position.set(Math.sin(a)*d0*k,y+up*k,Math.cos(a)*d0*k);ctl.update()},
+  at(m,t){hold=true;hush();telly(false);play(m);for(let i=0;i<t*20;i++)tick(FRAME);snap=null;tick(0);renderer.render(scene,cam);return canvas.toDataURL()},go(){hold=false},
   // for the editor
   layout(l){if(l){LAY=l;fit();if(hold)tick(0)}return LAY},
   idle(){hold=true;stop();snap=null;tick(0)},
